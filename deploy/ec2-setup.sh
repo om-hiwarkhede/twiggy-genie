@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ENV_B64="${1:-}"
-REPO="https://github.com/HiwarkhedePrasad/twiggy-genie.git"
+REPO="https://github.com/om-hiwarkhede/twiggy-genie.git"
 APP_DIR="/opt/twiggy-genie"
 
 echo "== 1. Base packages (git; curl/tar ship with AL2023) =="

@@ -1,7 +1,7 @@
 # Twiggy Genie — Genie Guard
 
 > **Live web app (Genie chat + cart panel):** <https://twiggy.omdev.online/>  
-> **Public repository:** <https://github.com/HiwarkhedePrasad/twiggy-genie>  
+> **Public repository:** <https://github.com/om-hiwarkhede/twiggy-genie>  
 > **Live HTTPS MCP endpoint (hosted on AWS EC2, us-east-1):** `https://twiggy.omdev.online/mcp`  
 > **Test token endpoint:** `POST https://twiggy.omdev.online/api/eval/token`
 >
