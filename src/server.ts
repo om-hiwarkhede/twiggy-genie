@@ -11,6 +11,7 @@ import { TOOL_TIERS } from "./tiers.js";
 import { normalizeAllergens } from "./policy.js";
 import type { AuthContext } from "./auth.js";
 import { registerWeb } from "./web.js";
+import { loadSnapshot, saveSnapshot, startPersister } from "./persist.js";
 import { resolveSupabaseAuth, isSupabaseJwt } from "./supabase.js";
 
 const VERSION = "1.1.0";
@@ -252,6 +253,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  // Restore carts/orders/confirmations from Supabase (survives restarts), then keep snapshotting.
+  await loadSnapshot(runtime.store);
+  const stopPersister = startPersister(runtime.store);
+
   const app = createApp(runtime);
   const httpServer = app.listen(config.port, "0.0.0.0", () => {
     console.log(`[twiggy-genie] MCP server listening on http://0.0.0.0:${config.port}`);
@@ -263,6 +268,8 @@ async function main(): Promise<void> {
   const shutdown = async () => {
     console.log("\n[twiggy-genie] shutting down...");
     httpServer.close();
+    stopPersister();
+    await saveSnapshot(runtime.store).catch((e) => console.error("[persist] final save failed:", e));
     await runtime.close();
     process.exit(0);
   };

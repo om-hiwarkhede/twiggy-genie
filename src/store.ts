@@ -145,6 +145,68 @@ export class Store {
     return u;
   }
 
+  /* ------------- snapshot persistence (Supabase-backed, see persist.ts) ------------- */
+
+  /** JSON-safe snapshot of all durable state (eval tokens are intentionally excluded). */
+  serializeState(): unknown {
+    return {
+      version: 1,
+      savedAt: this.now(),
+      users: [...this.users.values()].map((u) => ({
+        id: u.id,
+        profile: u.profile,
+        cart: u.cart,
+        orderSeq: u.orderSeq,
+        confirmations: [...u.confirmations.values()],
+        orders: [...u.orders.values()],
+      })),
+      audit: this.auditEntries.slice(-500),
+    };
+  }
+
+  /** Restore a snapshot produced by serializeState(). Invalid shapes are ignored per-field. */
+  loadState(data: unknown): void {
+    if (!data || typeof data !== "object") return;
+    const snap = data as Record<string, unknown>;
+    const users = Array.isArray(snap.users) ? snap.users : [];
+    for (const raw of users) {
+      if (!raw || typeof raw !== "object") continue;
+      const r = raw as Record<string, any>;
+      const id = typeof r.id === "string" && r.id ? r.id : DEFAULT_USER;
+      const profile =
+        r.profile && typeof r.profile === "object"
+          ? { allergens: [], ...(r.profile as object) }
+          : { allergens: [] };
+      const cart =
+        r.cart && typeof r.cart === "object"
+          ? { items: [], version: 0, updatedAt: this.now(), ...r.cart }
+          : { items: [], version: 0, updatedAt: this.now() };
+      const confirmations = new Map<string, Confirmation>();
+      if (Array.isArray(r.confirmations)) {
+        for (const c of r.confirmations) {
+          if (c && typeof c === "object" && typeof c.id === "string") confirmations.set(c.id, c as Confirmation);
+        }
+      }
+      const orders = new Map<string, Order>();
+      if (Array.isArray(r.orders)) {
+        for (const o of r.orders) {
+          if (o && typeof o === "object" && typeof o.id === "string") orders.set(o.id, o as Order);
+        }
+      }
+      this.users.set(id, {
+        id,
+        profile: profile as UserProfile,
+        cart: cart as Cart,
+        confirmations,
+        orders,
+        orderSeq: typeof r.orderSeq === "number" && r.orderSeq >= 1000 ? r.orderSeq : 1000,
+      });
+    }
+    if (Array.isArray(snap.audit)) {
+      this.auditEntries = snap.audit.filter((e) => e && typeof e === "object").slice(-500) as AuditEntry[];
+    }
+  }
+
   /**
    * Create a fresh user for the organizer/eval token contract and return the
    * bearer token bound to it. Every call creates a new isolated user.
