@@ -4,7 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { config } from "./config.js";
-import { catalog } from "./catalog.js";
+import { catalog, initCatalogFromSupabase } from "./catalog.js";
 import { createRuntime, type Runtime } from "./runtime.js";
 import { registerTools } from "./tools.js";
 import { TOOL_TIERS } from "./tiers.js";
@@ -243,6 +243,8 @@ function createApp(runtime: Runtime) {
 }
 
 async function main(): Promise<void> {
+  // Catalogue primary source is Supabase (JSON dataset is the boot fallback).
+  await initCatalogFromSupabase();
   const runtime = createRuntime();
   const stdioMode = process.argv.includes("--stdio");
 
